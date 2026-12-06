@@ -93,6 +93,11 @@ void ibutterfly(std::vector<tfps>&a){
         tfps w=iN2;for(int i=N2;i<N;++i)a[i]*=w,w*=wlen;
         butterfly_rec<tfps,bool(0),N2>(a+N2);
     } else fft_doubling<tfps,N2>(a,n);
+}template<typename tfps,int n=min<uint64_t>(1<<30,(tfps::mod()-1)&(1-tfps::mod()))> 
+    void fft_doubling(std::vector<tfps>&a){
+    if constexpr(n<=1)return;
+    if(int(a.size())>=n/2)a.resize(n,tfps(0)),fft_doubling<tfps,n>(a.data(),n);
+    else fft_doubling<tfps,n/2>(a);
 } template<typename tfps> inline void fft(std::vector<tfps>&a,bool invert){
     if(invert){ internal::ibutterfly<tfps>(a);
         tfps n_1 = tfps(int(a.size())).inv();

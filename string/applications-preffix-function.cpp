@@ -80,7 +80,7 @@ The number of different substrings in a string.
 For every prefix s[0...i]:
     new substrings = length - maximum prefix-function value
                      of reverse(s[0...i])
-O(n²)
+O(n^2)
 */
 lint number_diff_substring(const string& s) {
     const int n = sz(s);
