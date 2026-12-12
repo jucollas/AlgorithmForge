@@ -30,7 +30,7 @@ vector<mint> circular_convolution(vector<mint>F,vector<mint>G){
     internal::transposed_fft(A,0);
     rep(i,0,n)A[i]*=ixs[i];
     A.resize(n); return A;
-} fps inner_product(fps A,fps B){
+} fps inner_product(fps A,fps B){// B enters as constant
 	// C_k=\sum_{k=i-j}A_iB_j=\sum_i A_{k+j}B_i
 	const int n=A.size(),lgi=ilog2(n-1)+2;
 	A.F.resize(1<<lgi,0);B.F.resize(1<<lgi,0);

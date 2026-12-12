@@ -12,10 +12,10 @@ for(int e=1;e<n;e*=2)for(int i=0;i<n;++i)if(i&e)vec[i^e]+=tp?vec[i  ]:-vec[i  ];
 REMEMBER CHECKING max_exp !!!
 */ const int max_exp=22;// (1<<max_exp)> maximum array size possible
 template<typename tint>void raw_subset(tint*vec,int n,bool tp){
-	if(tp)
+	if(tp)//$vec'[i]=\sum_{j\subseteq i}vec[j]$
 	for(int e=1;e<n;e*=2)for(int r=0;r<n;r+=2*e)for(int l=0;l<e;++l)
 		vec[l|r|e]+=vec[l|r];
-	else 
+	else//$vec[i]=\sum_{j\subseteq i}vec'[j]$
 	for(int e=1;e<n;e*=2)for(int r=0;r<n;r+=2*e)for(int l=0;l<e;++l)
 		vec[l|r|e]-=vec[l|r];
 }template<typename tint>inline void subset(vector<tint>&vec,bool tp){
@@ -23,10 +23,10 @@ template<typename tint>void raw_subset(tint*vec,int n,bool tp){
 	// When tp=0 $vec[k] =\sum_{i,j\subseteq k}vec[i]'*vec[j]'$
 	raw_subset<tint>(vec.data(),vec.size(),tp);
 }template<typename tint>void raw_superset(tint*vec,int n,bool tp){
-	if(tp)
+	if(tp)//$vec'[i]=\sum_{i\subseteq j}vec[j]$
 	for(int e=1;e<n;e*=2)for(int r=0;r<n;r+=2*e)for(int l=0;l<e;++l)
 		vec[l|r]+=vec[l|r|e];
-	else
+	else//$vec[i]=\sum_{i\subseteq j}vec'[j]$
 	for(int e=1;e<n;e*=2)for(int r=0;r<n;r+=2*e)for(int l=0;l<e;++l)
 		vec[l|r]-=vec[l|r|e];
 }template<typename tint>inline void superset(vector<tint>&vec,bool tp){

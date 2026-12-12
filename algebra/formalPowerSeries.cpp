@@ -227,7 +227,7 @@ template<typename tfps> struct FormalPowerSeries{ std::vector<tfps> F;
     inline FormalPowerSeries<tfps>&operator-=(const FormalPowerSeries<tfps>&B){add(*this,B,-1); return *this;}
     inline FormalPowerSeries<tfps> operator- (const FormalPowerSeries<tfps>&B)const{FormalPowerSeries<tfps> tmp=*this; return (tmp-=B);}
     inline FormalPowerSeries<tfps> operator% (const FormalPowerSeries<tfps>&B)const{return ((*this)-B*euc_div(B)).trunc(B.size()); }
-    inline FormalPowerSeries<tfps>&operator%=(const FormalPowerSeries<tfps>&B)const{ (*this)=(*this)%B; return *this;}
+    inline FormalPowerSeries<tfps>&operator%=(const FormalPowerSeries<tfps>&B){ (*this)=(*this)%B; return *this;}
     inline FormalPowerSeries<tfps> operator-()const{return FormalPowerSeries<tfps>({0}) - (*this);}
     //############################### scalar operators ###################################
     inline FormalPowerSeries<tfps>&operator*=(const tfps &c){scale(*this,c);return *this;}
@@ -309,7 +309,7 @@ template<typename tfps> struct FormalPowerSeries{ std::vector<tfps> F;
         FormalPowerSeries<tfps> tf=*this,tb=B; //Computes D of F=B*D+R 
         tf.trunc(tf.size());tb.trunc(tb.size()); // Where deg(R)<deg(B)
         const int n=tf.size(),m=tb.size(),d=n-m;
-        if(d<0)return {1};//  ; note it leaves R easy to compute R=F%B
+        if(d<0)return {0};//  ; note it leaves R easy to compute R=F%B
         auto rev=[&](FormalPowerSeries<tfps>&fn)->FormalPowerSeries<tfps>&{
             for(int i=0;i<fn.size()/2;++i)std::swap(fn[i],fn[fn.size()-i-1]);
             return fn;

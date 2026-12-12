@@ -11,9 +11,9 @@ struct fft_info{ vector<cmplx> omega,iomega;
 		for(int i=1;i<n;++i)
 			omega[i]=omega[i-1]*w,iomega[i]=iomega[i-1]*iw;
 	} fft_info()=default;
-};array<fft_info,24> f_info;
+};array<fft_info,30> f_info;
 void fft( vector<cmplx> &A,bool invert ){ // Coley-Tuckey
-	const int n=sz(A),lgi=ilog2(n);
+	const int n=A.size(),lgi=ilog2(n);
 	for (int i = 1, j = 0; i < n; i++) {
         int bit = n >> 1; // counting in reverse
         for (; j & bit; bit >>= 1) j ^= bit;
@@ -28,4 +28,5 @@ void fft( vector<cmplx> &A,bool invert ){ // Coley-Tuckey
 				A[s+j+acb]=A[s+j]-v; A[s+j]+=v;
 				
 				ind=(ind+l)&(n-1);//scared of non-optimized mod
-			} } } }
+	} } } if(invert){cmplx i2(1,0);for(int i=0;i<lgi;++i)i2/=2;
+                     for(int i=0;i<n;++i)A[i]*=i2;} }

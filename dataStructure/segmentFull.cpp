@@ -23,7 +23,7 @@ struct Lazy{
 	
 	inline void combine( const Lazy &o ){
 		// unir con otro lazy (o estaba en el padre)
-		vl+=l.vl;
+		vl+=o.vl;
 	} inline pair<Lazy,Lazy> separe(int l,int r){
 		// separar en izquierda y derecha
 		return {*this,*this};
