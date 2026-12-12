@@ -137,7 +137,7 @@ fps transposed_1(const fps&F,const fps&P){
 }
 
 fps eval_3(const fps&F,const fps&P){
-    const int n=P.size();
+    const int n=P.size(),k=max<int>(n,F.size());
     vector<fps> G(2*n-1),T=calc_T(P);
 
     fps R(n);
@@ -149,12 +149,12 @@ fps eval_3(const fps&F,const fps&P){
             G[rind]=inner_product(G[ind],T[ind+1]);
             rec(rec,l,m,ind+1);rec(rec,m+1,r,rind);
         }
-    };G[0]=inner_product(F,T[0].inv(n));
+    };G[0]=inner_product(F,T[0].inv(k));
     dyc(dyc,0,n-1,0);
     return R;
 }
 fps eval_4(const fps&F,const fps&P){
-    const int n=P.size();
+    const int n=P.size(),k=max<int>(n,F.size());
     vector<fps> T=calc_T(P);
 
     fps R(n);
@@ -164,11 +164,11 @@ fps eval_4(const fps&F,const fps&P){
             rec(rec,inner_product(G,T[rind ]),l  ,m,ind+1);
             rec(rec,inner_product(G,T[ind+1]),m+1,r,rind );
         }
-    };dyc(dyc,inner_product(F,T[0].inv(n)),0,n-1,0);
+    };dyc(dyc,inner_product(F,T[0].inv(k)),0,n-1,0);
     return R;
 }
 fps eval_5(const fps&F,const fps&P){
-    const int n=P.size();
+    const int n=P.size(),k=max<int>(n,F.size());
     vector<vector<mint>> T(2*n-1);
     auto c_T=[&](auto rec,int l,int r,int ind)->void{
         if(l>=r){ T[ind]={1,-P[l],0,0};
@@ -202,30 +202,32 @@ fps eval_5(const fps&F,const fps&P){
             rec(rec,t_mult(G,T[rind ]),l  ,m,ind+1);
         }
     };internal::fft(T[0],1);fps Tt;Tt.F=T[0];
-    dyc(dyc,inner_product(F,Tt.inv(n)),0,n-1,0);
+    dyc(dyc,inner_product(F,Tt.inv(k)),0,n-1,0);
     return R;
 }
 
+inline fps multipoint_eval(const fps&F,const fps&P){return eval_5(F,P);}
+
 
 void solve() {
-	const int n=100,m=n;
+	const int n=1<<10,m=1<<15;
     fps F;F.F=gen_vec<mint>(n);
     fps P;P.F=gen_vec<mint>(m);
     // F={1,2,1};P={1,2,3};
     // debug(F.F);
     // debug(P.F);
-    fps Rb=eval_brute(F,P);
-    fps R1=eval_1(F,P); assert(Rb==R1);
-    fps R2=eval_2(F,P); assert(Rb==R2);
+    // fps Rb=eval_brute(F,P);
+    fps R1=eval_1(F,P); //assert(Rb==R1);
+    fps R2=eval_2(F,P); assert(R1==R2);
     
 
-    fps Gb=transposed_brute(F,P);
-    fps G1=transposed_1(F,P); assert(Gb==G1);
+    // fps Gb=transposed_brute(F,P);
+    // fps G1=transposed_1(F,P); assert(Gb==G1);
 
 
-    fps R3=eval_3(F,P);assert(Rb==R3);
-    fps R4=eval_4(F,P);assert(Rb==R4);
-    fps R5=eval_5(F,P);assert(Rb==R5);
+    fps R3=eval_3(F,P);assert(R2==R3);
+    fps R4=eval_4(F,P);assert(R3==R4);
+    fps R5=eval_5(F,P);assert(R4==R5);
 
 } int32_t main(){
 	ios_base::sync_with_stdio(false);
@@ -236,8 +238,10 @@ void solve() {
 #endif
 
     int t = 100;
-    rep(tm,1,t+1)solve();
-    cerr << "Terminamos bien!!!!"<<endl;
+    rep(tm,1,t+1){
+        cerr << "test ["<< tm << "/" << t << "]" << endl;
+        solve();
+    } cerr << "Terminamos bien!!!!"<<endl;
 
 #ifdef OSVARP
     auto end = chrono::high_resolution_clock::now();

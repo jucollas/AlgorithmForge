@@ -420,7 +420,7 @@ template<typename tfps> struct FormalPowerSeries{ std::vector<tfps> F;
 };typedef FormalPowerSeries<mint> fps;
 fps inner_product(fps A,fps B){// B enters as constant
     // C_k=\sum_{k=i-j}A_iB_j=\sum_i A_{k+j}B_i
-    const int n=A.size(),lgi=ilog2(n-1)+2;
+    const int n=max(A.size()+B.size()-1,2*B.size()),lgi=ilog2(n-1)+1;
     A.F.resize(1<<lgi,0);B.F.resize(1<<lgi,0);
     internal::fft(B.F,0); internal::transposed_fft(A.F,1);
     rep(i,0,1<<lgi)A[i]*=B[i];
@@ -449,8 +449,8 @@ fps multipoint_eval(const fps&F,const fps&P){
 }
 */
 /*
-// https://judge.yosupo.jp/submission/423402
-// WA 905ms
+// https://judge.yosupo.jp/submission/423556
+// 908 ms
 vector<fps> calc_T(const fps&P){
     const int n=P.size();
     vector<fps> T(2*n-1);
@@ -463,7 +463,7 @@ vector<fps> calc_T(const fps&P){
     };c_T(c_T,0,n-1,0);
     return T;
 } fps multipoint_eval(const fps&F,const fps&P){
-    const int n=P.size();
+    const int n=P.size(),k=max<int>(n,F.size());
     vector<fps> T=calc_T(P);
 
     fps R(n);
@@ -473,15 +473,15 @@ vector<fps> calc_T(const fps&P){
             rec(rec,inner_product(G,T[rind ]),l  ,m,ind+1);
             rec(rec,inner_product(G,T[ind+1]),m+1,r,rind );
         }
-    };dyc(dyc,inner_product(F,T[0].inv(n)),0,n-1,0);
+    };dyc(dyc,inner_product(F,T[0].inv(k)),0,n-1,0);
     return R;
 }*/
 
-/*
-//https://judge.yosupo.jp/submission/423401
-// 722ms
+
+// https://judge.yosupo.jp/submission/423559
+// 726 ms
 fps multipoint_eval(const fps&F,const fps&P){
-    const int n=P.size();
+    const int n=P.size(),k=max<int>(n,F.size());
     vector<vector<mint>> T(2*n-1);
     auto c_T=[&](auto rec,int l,int r,int ind)->void{
         if(l>=r){ T[ind]={1,-P[l],0,0};
@@ -502,16 +502,16 @@ fps multipoint_eval(const fps&F,const fps&P){
         return G;
     }; fps R(n);
     auto dyc=[&](auto rec,fps G,int l,int r,int ind)->void{
-        G.trunc(r-l+1); if(l>=r)R[l]=G[0];
+        G.trunc(T[ind].size()/2); if(l>=r)R[l]=G[0];
         else{ const int m=(l+r)/2,rind=ind+2*(m-l+1);
             rec(rec,t_mult(G,T[ind+1]),m+1,r,rind );
             rec(rec,t_mult(G,T[rind ]),l  ,m,ind+1);
         }
     };internal::fft(T[0],1);fps Tt;Tt.F=T[0];
-    dyc(dyc,inner_product(F,Tt.inv(n)),0,n-1,0);
+    dyc(dyc,inner_product(F,Tt.inv(k)),0,n-1,0);
     return R;
 }
-*/
+
 
 
 
