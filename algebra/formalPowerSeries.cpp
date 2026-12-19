@@ -314,5 +314,6 @@ template<typename tfps> struct FormalPowerSeries{ std::vector<tfps> F;
             for(int i=0;i<fn.size()/2;++i)std::swap(fn[i],fn[fn.size()-i-1]);
             return fn;
         }; rev(tf).trunc(d+1); rev(tb).trunc(d+1);
-        return rev((tf*tb.inv(d+1)).trunc(d+1,0)).trunc(d+1); }
+        FormalPowerSeries<tfps> qq=tf*tb.inv(d+1);
+        qq.F.resize(d+1,tfps(0)); return rev(qq).trunc(d+1); }
 };typedef FormalPowerSeries<mint> fps;

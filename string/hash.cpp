@@ -42,8 +42,8 @@ void precompute_prime(){
 
 struct Hash{
   int len = 0; array<int,N_HASH> h;
-  Hash() :len(0) {rep(i,0,N_HASH)h[i]=0;};
-  Hash(const string &cad) { len = cad.size();
+  inline Hash() :len(0) {rep(i,0,N_HASH)h[i]=0;};
+  inline Hash(const string &cad) { len = cad.size();
     for ( int i = 0 ; i < N_HASH ; ++i ) { h[i]=0;
       for ( char c : cad ) h[i] = ( h[i]*1ll*base[i] + int(c) )%modul[i];
     }
@@ -52,7 +52,7 @@ struct Hash{
   } inline bool operator == ( const Hash &o ) const { return len==o.len&&h==o.h; }
   inline bool operator !=( const Hash &o ) const { return !(*this==o); }
   inline bool operator < ( const Hash &o ) const { return h<o.h; }
-  Hash operator + ( const Hash &o ) const { // *this + o
+  inline Hash operator + ( const Hash &o ) const { // *this + o
     Hash res; for ( int i = 0 ; i < N_HASH ; ++i ) {
       res.h[i] = ( ebase[o.len][i]*1ll*h[i] + o.h[i] )%modul[i];
     } res.len = len+o.len; return res;

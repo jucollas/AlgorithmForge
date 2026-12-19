@@ -12,8 +12,8 @@ const double eps=1e-8;
 template<typename Tpt> struct Point{
 	Tpt x,y;
 	Point()=default;
-	Point(Tpt x, Tpt y ) : x(x),y(y){};
-	Point rot90(){return{-y,x};}
+	Point(Tpt xx, Tpt yy ) : x(xx),y(yy){};
+	Point rot90()const {return{-y,x};}
 	
 	// NOTA: puedo querer prescindir del sqrt
 	Tpt norm()const{return sqrt(x*x+y*y);}
