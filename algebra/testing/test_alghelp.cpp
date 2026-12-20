@@ -1,5 +1,5 @@
 #include <bits/stdc++.h>
-
+#include<cassert>
 typedef long long lint;
 
 using namespace std;
@@ -34,8 +34,7 @@ const int mod= 998244353;
 
 
 int main(){
-	const int n=1e6;
-	rep(i,0,n){
+	const int n=1e8; rep(i,0,n){
 		int u=rng()%mod,v=rng()%mod;
 		if(u<0)u+=mod;
 		if(v<0)v+=mod;
@@ -72,6 +71,6 @@ int main(){
 		if(div<0)div+=mod;
 		tmp=mu;tmp/=mv;
 		if(!(mdiv ==div) || tmp!=mdiv )debug(mdiv,div,u,v);
-	}
+	} cerr << "to bien" << endl;
 	return 0;
 }

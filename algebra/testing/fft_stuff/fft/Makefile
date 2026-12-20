@@ -1,4 +1,10 @@
-N ?= 10
+TARGET=to_rad4.cpp
+
+roll:
+	deb $(TARGET)
+	./a.out
+
+N ?= 3
 opt?=-O2
 
 compile:
@@ -11,9 +17,10 @@ compile:
 	#g++ $(opt) my_iter.cpp -o myiter.out
 	g++ $(opt) montg_2rad_clean.cpp -o montgom.out
 	#g++ $(opt) ugly_mont.cpp -o uglymont.out
-	g++ $(opt) rad4.cpp -o n_rad4.out
+	#g++ $(opt) rad4.cpp -o n_rad4.out
 	g++ $(opt) weird_recursive.cpp -o weird_rec.out
 	g++ $(opt) -DMONTGOMERY weird_recursive.cpp -o weird_rec_montg.out
+	g++ $(opt) my_rad_4.cpp -o the_rad_4.out
 gen:
 	mkdir -p tests
 	./gen.out $(N) > tests/test0.in

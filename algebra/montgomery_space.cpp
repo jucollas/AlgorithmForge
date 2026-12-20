@@ -24,7 +24,7 @@ template < ulint raw_m, int m_pow=32, typename tint=uint,bool arbi_ntt=0 >
 struct montgomery_int{
 	constexpr static tint m=raw_m; static_assert(m>0);
 	static_assert(m_pow>0&&m_pow<=32); 
-	static constexpr tint mr=constexpr_calc_mr(m,m_pow);
+	static constexpr tint mr=constexpr_calc_mr(m,m_pow),r2=((((1ll<<m_pow)%m)*1ll)<<m_pow)%m;
 	inline constexpr static tint mod(){return m;}
 	inline constexpr static bool arbitrary_ntt(){return arbi_ntt;}
 	
@@ -37,7 +37,7 @@ struct montgomery_int{
 		if (res >= m) res -= m;
 		return res;
 	}
-	inline constexpr static tint transform (tint x)noexcept{return (ulint(x)<<m_pow)%m;}
+	inline constexpr static tint transform (tint x)noexcept{return reduce(ulint(x)*r2);}
 	inline constexpr static tint itransform(tint x)noexcept{return reduce(x);}
 	
 	tint vl;
@@ -86,7 +86,7 @@ struct montgomery_space{
 	uint m,mr;
 	constexpr montgomery_space(uint md):m(md),mr(1){
 		mr=constexpr_calc_mr(m,m_pow);
-	} uint reduce(ulint x)const{
+	} constexpr uint reduce(ulint x)const{
 		
 		uint q= uint(x)*mr;
 		uint y=((ulint)q*m)>>m_pow;
@@ -95,10 +95,10 @@ struct montgomery_space{
 		if (res >= m) res -= m;
 		return res;
 	}
-	uint transform (uint x)const{return (ulint(x)<<m_pow)%m;}
-	uint itransform(uint x)const{return reduce(x);}
+	constexpr uint transform (uint x)const{return (ulint(x)<<m_pow)%m;}
+	constexpr uint itransform(uint x)const{return reduce(x);}
 	
-	uint mul(uint x,uint y)const {return reduce((ulint)x*y);}
-	uint add(uint x,uint y)const {uint rs=x+y;if(rs>=m)rs-=m;return rs;}
-	uint sub(uint x,uint y)const {return (x>=y)?x-y:x+m-y;}
+	constexpr uint mul(uint x,uint y)const {return reduce((ulint)x*y);}
+	constexpr uint add(uint x,uint y)const {uint rs=x+y;if(rs>=m)rs-=m;return rs;}
+	constexpr uint sub(uint x,uint y)const {return (x>=y)?x-y:x+m-y;}
 };

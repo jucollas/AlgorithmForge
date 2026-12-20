@@ -10,10 +10,14 @@ for file in tests/*; do
         #./n_rad4.out < $file > atres.ans
         ./weird_rec.out < $file > tests/out/wrec.ans
         ./weird_rec_montg.out < $file > tests/out/wmrec.ans
+        ./the_rad_4.out < $file > tests/out/trad4.ans
 
         diff tests/out/atres.ans tests/out/montgom.ans
         diff tests/out/montatc.ans tests/out/atres.ans
         diff tests/out/wrec.ans tests/out/atres.ans
         diff tests/out/wrec.ans tests/out/wmrec.ans
+        echo "my_rad_4 init"
+        diff tests/out/wrec.ans tests/out/trad4.ans
+        echo "my_rad_4 end"
     fi
 done

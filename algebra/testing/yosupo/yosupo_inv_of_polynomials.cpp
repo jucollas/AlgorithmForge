@@ -10,6 +10,8 @@
 Autor: Oscar Vargas Pabon
 Fecha: 
 https://judge.yosupo.jp/submission/425579
+https://judge.yosupo.jp/submission/425705
+https://judge.yosupo.jp/submission/425763
 */
 //#pragma GCC optimize("O3")
 //#define NDEBUG
@@ -159,24 +161,56 @@ template<typename tfps,long long N> inline constexpr tfps fft_root(){
     return rank_fft_root<tfps>[countr_zero_constexpr(N)];
 }template<typename tfps,long long N> inline constexpr tfps fft_iroot(){return fft_root<tfps,N>().inv();}
 template<typename tfps,bool inv,int n> void butterfly_rec(tfps*a){
-    constexpr int m=n/2; if constexpr(n<=1)return;
-    constexpr tfps wlen=inv?fft_iroot<tfps,n>():fft_root<tfps,n>();
-    tfps w=1; for(int i=0;i<m;++i){
-        const tfps u=a[i],v=a[i+m];
-        a[i]=u+v; a[i+m]=(u-v)*w; w*=wlen;
-    }butterfly_rec<tfps,inv,m>(a);butterfly_rec<tfps,inv,m>(a+m);
+    if constexpr(n==2){ const tfps v=a[1];
+        a[1]=a[0]-a[1]; a[0]+=v;
+    } if constexpr(n<=1)return;
+    constexpr int m=n/4;
+    constexpr tfps wlen=inv?fft_iroot<tfps,n  >():fft_root<tfps,n  >();
+    constexpr tfps wle2=inv?fft_iroot<tfps,n/2>():fft_root<tfps,n/2>();
+    constexpr tfps w4  =inv?fft_iroot<tfps, 4 >():fft_root<tfps, 4 >();
+
+    tfps wn=1,w2=1; for(int i=0;i<m;++i){
+        const tfps ul= a[i]+a[i+2*m]    ,ur= a[i+m]+a[i+3*m];
+        const tfps vl=(a[i]-a[i+2*m])*wn,vr=(a[i+m]-a[i+3*m])*wn*w4;
+        a[i     ]= ul+ur;
+        a[i+  m]=(ul-ur)*w2;
+        a[i+2*m]= vl+vr;
+        a[i+3*m]=(vl-vr)*w2;
+
+        wn*=wlen; w2*=wle2; }
+    butterfly_rec<tfps,inv,m>(a    );
+    butterfly_rec<tfps,inv,m>(a+  m);
+    butterfly_rec<tfps,inv,m>(a+2*m);
+    butterfly_rec<tfps,inv,m>(a+3*m);
 }template<typename tfps,bool inv=bool(0),int n=min<uint64_t>(1<<30,(tfps::mod()-1)&(1-tfps::mod()))>
 void butterfly(std::vector<tfps>&a){
     if constexpr(n<=1)return;
     if (n==int(a.size()))butterfly_rec<tfps,inv,n>(a.data());
     else butterfly<tfps,inv,n/2>(a);
 } template<typename tfps,bool inv,int n> void ibutterfly_rec(tfps*a){
-    constexpr int m=n/2; if constexpr(n<=1)return;
-    constexpr tfps wlen=inv?fft_root<tfps,n>():fft_iroot<tfps,n>();
-    ibutterfly_rec<tfps,inv,m>(a); ibutterfly_rec<tfps,inv,m>(a+m);
-    tfps w=1;for(int i=0;i<m;++i){
-        const tfps u=a[i],v=w*a[i+m];
-        a[i]=u+v; a[i+m]=u-v; w*=wlen; }
+    if constexpr(n==2){ const tfps v=a[1];
+        a[1]=a[0]-a[1]; a[0]+=v;
+    } if constexpr(n<=2)return;
+    constexpr int m=n/4;
+    constexpr tfps wlen=inv?fft_root<tfps,n  >():fft_iroot<tfps,n  >();
+    constexpr tfps wle2=inv?fft_root<tfps,n/2>():fft_iroot<tfps,n/2>();
+    constexpr tfps w4  =inv?fft_root<tfps, 4 >():fft_iroot<tfps, 4 >();
+
+    ibutterfly_rec<tfps,inv,m>(a    );
+    ibutterfly_rec<tfps,inv,m>(a+  m);
+    ibutterfly_rec<tfps,inv,m>(a+2*m);
+    ibutterfly_rec<tfps,inv,m>(a+3*m);
+
+    tfps wn=1,w2=1;for(int i=0;i<m;++i){
+        a[i+m]*=w2;a[i+3*m]*=w2*wn;a[i+2*m]*=wn;
+        const tfps ul=a[i    ]+a[i+  m],vl=    a[i    ]-a[i+  m] ;
+        const tfps ur=a[i+2*m]+a[i+3*m],vr=w4*(a[i+2*m]-a[i+3*m]);
+        a[i    ]=ul+ur;
+        a[i+  m]=vl+vr;
+        a[i+2*m]=ul-ur;
+        a[i+3*m]=vl-vr;
+
+        wn*=wlen; w2*=wle2; }
 }template<typename tfps,bool inv=bool(0),int n=min<uint64_t>(1<<30,(tfps::mod()-1)&(1-tfps::mod()))>
 void ibutterfly(std::vector<tfps>&a){
     if constexpr(n<=1)return;
@@ -311,7 +345,7 @@ template<typename tfps> struct FormalPowerSeries{ std::vector<tfps> F;
     iterator begin() { return F.begin(); } iterator end() { return F.end(); }
     const_iterator begin() const { return F.begin(); } const_iterator end() const { return F.end(); }
     // ############################## utilities ###################################
-    FormalPowerSeries<tfps>& trunc(int n=-1,bool elim_0=1){ if(n==-1)n=F.size();
+    FormalPowerSeries<tfps>&trunc(int n=-1,bool elim_0=1){ if(n==-1)n=F.size();
         F.resize(std::max<int>(1,std::min<int>(F.size(),n)));
         if(elim_0)while(int(F.size())>1&&F.back()==tfps(0))F.pop_back();
         return *this;
@@ -406,19 +440,22 @@ template<typename tfps> struct FormalPowerSeries{ std::vector<tfps> F;
                 ).exp(n-rx) << rx )*alp;
     } FormalPowerSeries<tfps> euc_div(const FormalPowerSeries<tfps> &B)const{
         FormalPowerSeries<tfps> tf=*this,tb=B; //Computes D of F=B*D+R 
-        tf.trunc();tb.trunc(); // Where deg(R)<deg(B)
+        tf.trunc(tf.size());tb.trunc(tb.size()); // Where deg(R)<deg(B)
         const int n=tf.size(),m=tb.size(),d=n-m;
         if(d<0)return {0};//  ; note it leaves R easy to compute R=F%B
         auto rev=[&](FormalPowerSeries<tfps>&fn)->FormalPowerSeries<tfps>&{
             for(int i=0;i<fn.size()/2;++i)std::swap(fn[i],fn[fn.size()-i-1]);
             return fn;
         }; rev(tf).trunc(d+1); rev(tb).trunc(d+1);
-        FormalPowerSeries<tfps> qq=(tf*tb.inv(d+1)).trunc(d+1,0);
-        qq.F.resize(d+1,tfps(0)); return rev(qq).trunc(); }
-};typedef FormalPowerSeries<mint> fps;/* Author: Oscar Vargas Pabon
+        FormalPowerSeries<tfps> qq=tf*tb.inv(d+1);
+        qq.F.resize(d+1,tfps(0)); return rev(qq).trunc(d+1); }
+};typedef FormalPowerSeries<mint> fps;
+/* Author: Oscar Vargas Pabon
 Works in $O(M(n)\log n)$ for $M(n)$ the time to 
     multiplicate. Gcd for polynomials xd
 */
+namespace old_version{
+//https://judge.yosupo.jp/submission/425579 ____ 1424 ms
 // 'array<fps,4> x' represents the 2X2 matrix by
 //  x[0] x[1]
 //  x[2] x[3]
@@ -462,6 +499,110 @@ inline array<fps,4> a_mult(const array<fps,4>&A,const array<fps,4>&B){
     }R0.trunc(); const mint p=R0.F.back().inv();
     if(sw)swap(M[0],M[1]);
     return {M[0].trunc()*p,M[1].trunc()*p,R0*p}; }
+}//namespace old_version
+
+
+
+// https://judge.yosupo.jp/submission/425705
+// 1461 ms
+// https://judge.yosupo.jp/submission/425763
+// 1242 ms
+// https://judge.yosupo.jp/submission/425814
+//  803 ms
+// https://judge.yosupo.jp/submission/425851
+// 631 ms _ changed to radix4
+template<typename tint>struct gcd_mat{
+    std::array<std::vector<tint>,4> x;int deg;// deg is the max degree
+    gcd_mat()=default;
+    gcd_mat(const std::array<std::vector<tint>,4>&xx,int ln):x(xx),deg(ln){};
+    inline void fft_double(){
+        for(int i=0;i<4;++i)internal::fft_doubling<tint>(x[i]);
+    } gcd_mat<tint>&combine(gcd_mat&o){
+        deg+=o.deg; // o * this
+        while(  x[0].size()<=deg)  fft_double(); 
+        while(o.x[0].size()<=deg)o.fft_double();
+        for(int i=0;i<x[0].size();++i){
+            std::tie(x[0][i],x[2][i])=std::make_pair(
+                o.x[0][i]*x[0][i]+o.x[1][i]*x[2][i],
+                o.x[2][i]*x[0][i]+o.x[3][i]*x[2][i]);
+            std::tie(x[1][i],x[3][i])=std::make_pair(
+                o.x[0][i]*x[1][i]+o.x[1][i]*x[3][i],
+                o.x[2][i]*x[1][i]+o.x[3][i]*x[3][i]);
+        } return *this;
+    } gcd_mat<tint>&combine_q(FormalPowerSeries<tint>Q){
+        deg+=Q.size()-1; while(x[0].size()<=deg)fft_double();
+        const int n=x[0].size(); vector<tint>&q=Q.F;
+        q.resize(n,tint(0)); internal::fft<tint>(q,0);
+        // | 0  1 | | a b |  = |   c    d  |
+        // | 1 -q | | c d |  = | a-qc b-qd |
+        for(int i=0;i<n;++i){
+            std::tie(x[0][i],x[2][i])=std::make_pair(
+                x[2][i]             ,
+                x[0][i]-q[i]*x[2][i]);
+            std::tie(x[1][i],x[3][i])=std::make_pair(
+                x[3][i]             ,
+                x[1][i]-q[i]*x[3][i]);
+        } return *this;
+    } void apply(FormalPowerSeries<tint>&R0,FormalPowerSeries<tint>&R1)const{
+        // Does M*(R0,R1) ; notice it does it in-place
+        std::vector<tint>&r0=R0.F,&r1=R1.F; if(x[0].size()>=R0.size()){
+            const int n=x[0].size();
+            r0.resize(n,tint(0)); internal::fft<tint>(r0,0);
+            r1.resize(n,tint(0)); internal::fft<tint>(r1,0);
+            for(int i=0;i<n;++i)std::tie(r0[i],r1[i])=std::make_pair(
+                                        x[0][i]*r0[i]+x[1][i]*r1[i],
+                                        x[2][i]*r0[i]+x[3][i]*r1[i]);
+        }else { std::array<std::vector<tint>,4> y=x;
+            while(y[0].size()<R0.size())for(int i=0;i<4;++i)
+                internal::fft_doubling<tint>(y[i]);
+            const int n=y[0].size();
+            r0.resize(n,tint(0)); internal::fft<tint>(r0,0);
+            r1.resize(n,tint(0)); internal::fft<tint>(r1,0);
+            for(int i=0;i<n;++i)std::tie(r0[i],r1[i])=std::make_pair(
+                                        y[0][i]*r0[i]+y[1][i]*r1[i],
+                                        y[2][i]*r0[i]+y[3][i]*r1[i]);
+        } internal::fft<tint>(r0,1);R0.trunc();
+          internal::fft<tint>(r1,1);R1.trunc(); }
+};template<typename tint> gcd_mat<tint> e_half_gcd(
+        FormalPowerSeries<tint>R0,FormalPowerSeries<tint>R1){
+    R0.trunc();R1.trunc();
+    assert(R0.size()>=R1.size());
+    int d=(R0.size()+1)/2; auto out_cnd=[&]()->bool{
+        return R1.size()<d||R1==FormalPowerSeries<tint>({0});
+    }; if(out_cnd()) return gcd_mat<tint>( //I
+               {std::vector<tint>(1,1),std::vector<tint>(1,0),
+                std::vector<tint>(1,0),std::vector<tint>(1,1)},0);
+    gcd_mat<tint> M=e_half_gcd(R0>>d,R1>>d);
+    M.apply(R0,R1); if(out_cnd())return M;
+    FormalPowerSeries<tint> q=R0.euc_div(R1); M.combine_q(q);
+    std::tie(R0,R1)=std::make_pair(R1,(R0-q*R1).trunc());
+    d=2*d-R1.size(); if(out_cnd())return M;
+    gcd_mat<tint> Mo=e_half_gcd(R0>>d,R1>>d);
+    return M.combine(Mo);
+} template<typename tint> std::array<FormalPowerSeries<tint>,3> half_gcd(
+                    FormalPowerSeries<tint>R0,FormalPowerSeries<tint>R1){
+    R0.trunc();R1.trunc();
+    bool sw=0;if(R0.size()<R1.size())swap(R0,R1),sw=1;
+    gcd_mat<tint> M({
+        std::vector<tint>(1,tint(1)),std::vector<tint>(1,tint(0)),
+        std::vector<tint>(1,tint(0)),std::vector<tint>(1,tint(1))
+    },0); while(R1!=FormalPowerSeries<tint>({tint(0)})){
+        if(R1.size()*2>R0.size()){
+            gcd_mat<tint> Mo=e_half_gcd(R0,R1);
+            Mo.apply(R0,R1);M.combine(Mo);
+        } else { FormalPowerSeries<tint> q=R0.euc_div(R1);
+            std::tie(R0,R1)=std::make_pair(R1,(R0-q*R1).trunc());
+            M.combine_q(q); }
+    }// r0 and r1 are the original polynomials
+    // r0*S+r1*T=gcd(r0,r1) and gcd(r0,r1) is monic
+    R0.trunc(); const mint p=R0.F.back().inv();
+    FormalPowerSeries<tint> S,T;S.F=M.x[0],T.F=M.x[1];
+    internal::fft<tint>(S.F,1);internal::fft<tint>(T.F,1);
+    std::array<FormalPowerSeries<tint>,3>res={
+        S.trunc()*p,T.trunc()*p,R0*p
+    }; if(sw)swap(res[0],res[1]);
+    return res; }
+
 
 void solve() {
     int n,m;cin>>n>>m;

@@ -1,3 +1,6 @@
+alg:
+	g++ -O2 -DOSVARP test_alghelp.cpp
+	./a.out
 onFft:
 	g++ -O2 -DOSVARP test_onlineFft.cpp
 	./a.out

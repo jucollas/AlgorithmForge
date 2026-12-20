@@ -60,24 +60,56 @@ template<typename tfps,long long N> inline constexpr tfps fft_root(){
     return rank_fft_root<tfps>[countr_zero_constexpr(N)];
 }template<typename tfps,long long N> inline constexpr tfps fft_iroot(){return fft_root<tfps,N>().inv();}
 template<typename tfps,bool inv,int n> void butterfly_rec(tfps*a){
-    constexpr int m=n/2; if constexpr(n<=1)return;
-    constexpr tfps wlen=inv?fft_iroot<tfps,n>():fft_root<tfps,n>();
-    tfps w=1; for(int i=0;i<m;++i){
-        const tfps u=a[i],v=a[i+m];
-        a[i]=u+v; a[i+m]=(u-v)*w; w*=wlen;
-    }butterfly_rec<tfps,inv,m>(a);butterfly_rec<tfps,inv,m>(a+m);
+    if constexpr(n==2){ const tfps v=a[1];
+        a[1]=a[0]-a[1]; a[0]+=v;
+    } if constexpr(n<=1)return;
+    constexpr int m=n/4;
+    constexpr tfps wlen=inv?fft_iroot<tfps,n  >():fft_root<tfps,n  >();
+    constexpr tfps wle2=inv?fft_iroot<tfps,n/2>():fft_root<tfps,n/2>();
+    constexpr tfps w4  =inv?fft_iroot<tfps, 4 >():fft_root<tfps, 4 >();
+
+    tfps wn=1,w2=1; for(int i=0;i<m;++i){
+        const tfps ul= a[i]+a[i+2*m]    ,ur= a[i+m]+a[i+3*m];
+        const tfps vl=(a[i]-a[i+2*m])*wn,vr=(a[i+m]-a[i+3*m])*wn*w4;
+        a[i     ]= ul+ur;
+        a[i+  m]=(ul-ur)*w2;
+        a[i+2*m]= vl+vr;
+        a[i+3*m]=(vl-vr)*w2;
+
+        wn*=wlen; w2*=wle2; }
+    butterfly_rec<tfps,inv,m>(a    );
+    butterfly_rec<tfps,inv,m>(a+  m);
+    butterfly_rec<tfps,inv,m>(a+2*m);
+    butterfly_rec<tfps,inv,m>(a+3*m);
 }template<typename tfps,bool inv=bool(0),int n=min<uint64_t>(1<<30,(tfps::mod()-1)&(1-tfps::mod()))>
 void butterfly(std::vector<tfps>&a){
     if constexpr(n<=1)return;
     if (n==int(a.size()))butterfly_rec<tfps,inv,n>(a.data());
     else butterfly<tfps,inv,n/2>(a);
 } template<typename tfps,bool inv,int n> void ibutterfly_rec(tfps*a){
-    constexpr int m=n/2; if constexpr(n<=1)return;
-    constexpr tfps wlen=inv?fft_root<tfps,n>():fft_iroot<tfps,n>();
-    ibutterfly_rec<tfps,inv,m>(a); ibutterfly_rec<tfps,inv,m>(a+m);
-    tfps w=1;for(int i=0;i<m;++i){
-        const tfps u=a[i],v=w*a[i+m];
-        a[i]=u+v; a[i+m]=u-v; w*=wlen; }
+    if constexpr(n==2){ const tfps v=a[1];
+        a[1]=a[0]-a[1]; a[0]+=v;
+    } if constexpr(n<=2)return;
+    constexpr int m=n/4;
+    constexpr tfps wlen=inv?fft_root<tfps,n  >():fft_iroot<tfps,n  >();
+    constexpr tfps wle2=inv?fft_root<tfps,n/2>():fft_iroot<tfps,n/2>();
+    constexpr tfps w4  =inv?fft_root<tfps, 4 >():fft_iroot<tfps, 4 >();
+
+    ibutterfly_rec<tfps,inv,m>(a    );
+    ibutterfly_rec<tfps,inv,m>(a+  m);
+    ibutterfly_rec<tfps,inv,m>(a+2*m);
+    ibutterfly_rec<tfps,inv,m>(a+3*m);
+
+    tfps wn=1,w2=1;for(int i=0;i<m;++i){
+        a[i+m]*=w2;a[i+3*m]*=w2*wn;a[i+2*m]*=wn;
+        const tfps ul=a[i    ]+a[i+  m],vl=    a[i    ]-a[i+  m] ;
+        const tfps ur=a[i+2*m]+a[i+3*m],vr=w4*(a[i+2*m]-a[i+3*m]);
+        a[i    ]=ul+ur;
+        a[i+  m]=vl+vr;
+        a[i+2*m]=ul-ur;
+        a[i+3*m]=vl-vr;
+
+        wn*=wlen; w2*=wle2; }
 }template<typename tfps,bool inv=bool(0),int n=min<uint64_t>(1<<30,(tfps::mod()-1)&(1-tfps::mod()))>
 void ibutterfly(std::vector<tfps>&a){
     if constexpr(n<=1)return;
@@ -212,7 +244,7 @@ template<typename tfps> struct FormalPowerSeries{ std::vector<tfps> F;
     iterator begin() { return F.begin(); } iterator end() { return F.end(); }
     const_iterator begin() const { return F.begin(); } const_iterator end() const { return F.end(); }
     // ############################## utilities ###################################
-    FormalPowerSeries<tfps>& trunc(int n=-1,bool elim_0=1){ if(n==-1)n=F.size();
+    FormalPowerSeries<tfps>&trunc(int n=-1,bool elim_0=1){ if(n==-1)n=F.size();
         F.resize(std::max<int>(1,std::min<int>(F.size(),n)));
         if(elim_0)while(int(F.size())>1&&F.back()==tfps(0))F.pop_back();
         return *this;
